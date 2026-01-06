@@ -73,6 +73,8 @@ async def main():
     ws_task = asyncio.create_task(ws_server.start())
     # 启动 Simple http 服务器
     ota_server = SimpleHttpServer(config)
+    # 将WebSocket服务器引用传给HTTP服务器，供业务Webhook使用
+    ota_server.set_websocket_server(ws_server)
     ota_task = asyncio.create_task(ota_server.start())
 
     read_config_from_api = config.get("read_config_from_api", False)

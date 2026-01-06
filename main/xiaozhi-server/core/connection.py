@@ -185,6 +185,14 @@ class ConnectionHandler:
 
             self.device_id = self.headers.get("device-id", None)
 
+            # ==================== 注册连接到服务器 ====================
+            # 将当前连接注册到WebSocketServer的connections字典中
+            # 供外部API（如业务Webhook）通过device_id查找连接
+            if self.server and self.device_id:
+                self.server.connections[self.device_id] = self
+                self.logger.bind(tag=TAG).debug(f"连接已注册: {self.device_id}")
+            # =========================================================
+
             # 认证通过,继续处理
             self.websocket = ws
 
@@ -221,6 +229,13 @@ class ConnectionHandler:
             self.logger.bind(tag=TAG).error(f"Connection error: {str(e)}-{stack_trace}")
             return
         finally:
+            # ==================== 注销连接 ====================
+            # 从WebSocketServer的connections字典中移除当前连接
+            if self.server and self.device_id and self.device_id in self.server.connections:
+                self.server.connections.pop(self.device_id, None)
+                self.logger.bind(tag=TAG).debug(f"连接已注销: {self.device_id}")
+            # ==================================================
+            
             try:
                 await self._save_and_close(ws)
             except Exception as final_error:

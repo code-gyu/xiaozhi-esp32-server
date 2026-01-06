@@ -74,6 +74,18 @@ class SimpleHttpServer:
                         ),
                     ]
                 )
+                # ==================== 业务系统Webhook接口 ====================
+                # 用于外部业务系统主动推送告警到ESP32设备
+                # 接口地址: POST /api/business/alert
+                # 注意: 此功能需要WebSocket服务器支持连接管理
+                app.add_routes(
+                    [
+                        web.post("/api/business/alert", self.business_webhook_handler.handle_alert),
+                        web.options("/api/business/alert", self.business_webhook_handler.handle_options),
+                    ]
+                )
+                self.logger.bind(tag=TAG).info(f"业务Webhook接口已启用: http://{host}:{port}/api/business/alert")
+                # ==============================================================
 
                 # 运行服务
                 runner = web.AppRunner(app)
