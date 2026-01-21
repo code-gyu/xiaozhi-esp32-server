@@ -10,6 +10,7 @@ from core.http_server import SimpleHttpServer
 from core.websocket_server import WebSocketServer
 from core.utils.util import check_ffmpeg_installed
 from core.utils.gc_manager import get_gc_manager
+from core.services.scheduler_service import get_scheduler_service
 
 TAG = __name__
 logger = setup_logging()
@@ -70,7 +71,18 @@ async def main():
 
     # 启动 WebSocket 服务器
     ws_server = WebSocketServer(config)
+    # 初始化 connections 字典用于存储设备连接
+    ws_server.connections = {}
     ws_task = asyncio.create_task(ws_server.start())
+    
+    # 启动定时任务调度服务
+    scheduler_service = get_scheduler_service(
+        websocket_server=ws_server,
+        db_path=config.get("log", {}).get("data_dir", "data") + "/reminders.db"
+    )
+    await scheduler_service.start()
+    logger.bind(tag=TAG).info("定时任务调度服务已启动")
+    
     # 启动 Simple http 服务器
     ota_server = SimpleHttpServer(config)
     # 将WebSocket服务器引用传给HTTP服务器，供业务Webhook使用
@@ -129,6 +141,9 @@ async def main():
     except asyncio.CancelledError:
         print("任务被取消，清理资源中...")
     finally:
+        # 停止定时任务调度服务
+        await scheduler_service.stop()
+        
         # 停止全局GC管理器
         await gc_manager.stop()
 
