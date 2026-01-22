@@ -13,6 +13,12 @@ class SimpleHttpServer:
         self.logger = setup_logging()
         self.ota_handler = OTAHandler(config)
         self.vision_handler = VisionHandler(config)
+        self.business_webhook_handler = None
+    
+    def set_websocket_server(self, websocket_server):
+        """设置WebSocket服务器引用"""
+        from core.api.business_webhook import BusinessWebhookHandler
+        self.business_webhook_handler = BusinessWebhookHandler(self.config, websocket_server)
 
     def _get_websocket_url(self, local_ip: str, port: int) -> str:
         """获取websocket地址
